@@ -31,7 +31,8 @@ use winapi::um::winuser::WHEEL_DELTA;
 
 const INVALID_CURSOR_POS: i32 = i32::MIN;
 const INVALID_DISPLAY_IDX: i32 = -1;
-// Sample cursor position and shape at ~125 Hz so the remote pointer does not trail the video.
+// Sample the cursor shape at ~125 Hz so the remote pointer does not trail the video. Position
+// stays at 33 ms: each host-side move it reports makes the controlling client drop mouse input.
 const CURSOR_POLL_INTERVAL_MS: u64 = 8;
 
 #[derive(Default)]
@@ -341,7 +342,7 @@ pub fn new_cursor() -> ServiceTmpl<MouseCursorSub> {
 
 pub fn new_pos() -> GenericService {
     let svc = EmptyExtraFieldService::new(NAME_POS.to_owned(), false);
-    GenericService::repeat::<StatePos, _, _>(&svc.clone(), CURSOR_POLL_INTERVAL_MS, run_pos);
+    GenericService::repeat::<StatePos, _, _>(&svc.clone(), 33, run_pos);
     svc.sp
 }
 
@@ -669,7 +670,7 @@ pub fn try_start_record_cursor_pos() -> Option<thread::JoinHandle<()>> {
 
     RECORD_CURSOR_POS_RUNNING.store(true, Ordering::SeqCst);
     let handle = thread::spawn(|| {
-        let interval = time::Duration::from_millis(CURSOR_POLL_INTERVAL_MS);
+        let interval = time::Duration::from_millis(33);
         loop {
             if !RECORD_CURSOR_POS_RUNNING.load(Ordering::SeqCst) {
                 break;
