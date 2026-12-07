@@ -1,0 +1,48 @@
+Subject: videotoolbox: wait briefly for the encoded frame in realtime mode
+
+vtenc_frame only popped output that was already queued, so with realtime=1
+every frame came out one submit later. Wait up to 40 ms for the frame just
+submitted so it is returned by the same call; on timeout the old behaviour
+applies.
+
+
+diff --git a/libavcodec/videotoolboxenc.c b/libavcodec/videotoolboxenc.c
+--- a/libavcodec/videotoolboxenc.c
++++ b/libavcodec/videotoolboxenc.c
+@@ -2677,6 +2677,26 @@
+ }
+ 
+ 
++static void vtenc_q_wait(VTEncContext *vtctx, int timeout_ms)
++{
++    struct timespec ts;
++
++    clock_gettime(CLOCK_REALTIME, &ts);
++    ts.tv_sec  += timeout_ms / 1000;
++    ts.tv_nsec += (timeout_ms % 1000) * 1000000L;
++    if (ts.tv_nsec >= 1000000000L) {
++        ts.tv_sec++;
++        ts.tv_nsec -= 1000000000L;
++    }
++
++    pthread_mutex_lock(&vtctx->lock);
++    while (!vtctx->q_head && !vtctx->async_error && !vtctx->flushing) {
++        if (pthread_cond_timedwait(&vtctx->cv_sample_sent, &vtctx->lock, &ts))
++            break;
++    }
++    pthread_mutex_unlock(&vtctx->lock);
++}
++
+ static av_cold int vtenc_frame(
+     AVCodecContext *avctx,
+     AVPacket       *pkt,
+@@ -2725,6 +2745,9 @@
+         goto end_nopkt;
+     }
+ 
++    if (frame && vtctx->realtime > 0)
++        vtenc_q_wait(vtctx, 40);
++
+     status = vtenc_q_pop(vtctx, !frame, &buf, &sei);
+     if (status) goto end_nopkt;
+     if (!buf)   goto end_nopkt;
