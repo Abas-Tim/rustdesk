@@ -957,8 +957,6 @@ void wire_send_url_scheme(int64_t port_, struct wire_uint_8_list *_url);
 
 WireSyncReturn wire_is_support_multi_ui_session(struct wire_uint_8_list *version);
 
-WireSyncReturn wire_is_selinux_enforcing(void);
-
 WireSyncReturn wire_main_default_privacy_mode_impl(void);
 
 WireSyncReturn wire_main_supported_privacy_mode_impls(void);
@@ -1358,7 +1356,6 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) wire_is_preset_password_mobile_only);
     dummy_var ^= ((int64_t) (void*) wire_send_url_scheme);
     dummy_var ^= ((int64_t) (void*) wire_is_support_multi_ui_session);
-    dummy_var ^= ((int64_t) (void*) wire_is_selinux_enforcing);
     dummy_var ^= ((int64_t) (void*) wire_main_default_privacy_mode_impl);
     dummy_var ^= ((int64_t) (void*) wire_main_supported_privacy_mode_impls);
     dummy_var ^= ((int64_t) (void*) wire_main_supported_input_source);

@@ -1568,10 +1568,6 @@ abstract class Rustdesk {
 
   FlutterRustBridgeTaskConstMeta get kIsSupportMultiUiSessionConstMeta;
 
-  bool isSelinuxEnforcing({dynamic hint});
-
-  FlutterRustBridgeTaskConstMeta get kIsSelinuxEnforcingConstMeta;
-
   String mainDefaultPrivacyModeImpl({dynamic hint});
 
   FlutterRustBridgeTaskConstMeta get kMainDefaultPrivacyModeImplConstMeta;
@@ -7373,22 +7369,6 @@ class RustdeskImpl implements Rustdesk {
       const FlutterRustBridgeTaskConstMeta(
         debugName: "is_support_multi_ui_session",
         argNames: ["version"],
-      );
-
-  bool isSelinuxEnforcing({dynamic hint}) {
-    return _platform.executeSync(FlutterRustBridgeSyncTask(
-      callFfi: () => _platform.inner.wire_is_selinux_enforcing(),
-      parseSuccessData: _wire2api_bool,
-      constMeta: kIsSelinuxEnforcingConstMeta,
-      argValues: [],
-      hint: hint,
-    ));
-  }
-
-  FlutterRustBridgeTaskConstMeta get kIsSelinuxEnforcingConstMeta =>
-      const FlutterRustBridgeTaskConstMeta(
-        debugName: "is_selinux_enforcing",
-        argNames: [],
       );
 
   String mainDefaultPrivacyModeImpl({dynamic hint}) {
@@ -13327,16 +13307,6 @@ class RustdeskWire implements FlutterRustBridgeWireBase {
   late final _wire_is_support_multi_ui_session =
       _wire_is_support_multi_ui_sessionPtr
           .asFunction<WireSyncReturn Function(ffi.Pointer<wire_uint_8_list>)>();
-
-  WireSyncReturn wire_is_selinux_enforcing() {
-    return _wire_is_selinux_enforcing();
-  }
-
-  late final _wire_is_selinux_enforcingPtr =
-      _lookup<ffi.NativeFunction<WireSyncReturn Function()>>(
-          'wire_is_selinux_enforcing');
-  late final _wire_is_selinux_enforcing =
-      _wire_is_selinux_enforcingPtr.asFunction<WireSyncReturn Function()>();
 
   WireSyncReturn wire_main_default_privacy_mode_impl() {
     return _wire_main_default_privacy_mode_impl();
