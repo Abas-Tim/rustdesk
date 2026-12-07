@@ -665,6 +665,31 @@ fn set_last_legacy_mode(v: bool) {
     ENIGO.lock().unwrap().set_ignore_flags(!v);
 }
 
+// A peer modifier stuck down turns every click into Cmd/Ctrl/Option-click, which reads as a
+// lost click. Record which side holds it: the peer's report, or only this Mac's key state.
+#[cfg(target_os = "macos")]
+fn log_modified_click(modifiers: &[EnumOrUnknown<ControlKey>]) {
+    extern "C" {
+        fn CGEventSourceFlagsState(state_id: i32) -> u64;
+    }
+    // Shift | Control | Option | Command
+    const MODIFIER_MASK: u64 = 0x1E_0000;
+    // 0: combined session state (what a posted click inherits), 1: HID system state.
+    let (combined, hid) =
+        unsafe { (CGEventSourceFlagsState(0), CGEventSourceFlagsState(1)) };
+    if combined & MODIFIER_MASK == 0 && modifiers.is_empty() {
+        return;
+    }
+    hbb_common::throttled_log!(
+        Duration::from_secs(2),
+        debug,
+        "Click with modifiers: peer {:?}, mac combined 0x{:x}, mac hid 0x{:x}",
+        modifiers,
+        combined & MODIFIER_MASK,
+        hid & MODIFIER_MASK
+    );
+}
+
 pub fn try_start_record_cursor_pos() -> Option<thread::JoinHandle<()>> {
     if RECORD_CURSOR_POS_RUNNING.load(Ordering::SeqCst) {
         return None;
@@ -1304,6 +1329,8 @@ pub fn handle_mouse_simulation_(evt: &MouseEvent, conn: i32) {
     #[cfg(not(target_os = "macos"))]
     let mut to_release = Vec::new();
     if evt_type == MOUSE_TYPE_DOWN {
+        #[cfg(target_os = "macos")]
+        log_modified_click(&evt.modifiers[..]);
         fix_modifiers(&evt.modifiers[..], &mut en, 0);
         #[cfg(target_os = "macos")]
         en.reset_flag();
